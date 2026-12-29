@@ -1,5 +1,12 @@
-import { ComingSoon } from "@/components/shared/ComingSoon";
+"use client";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { VariantsView } from "@/modules/oilmill/components/VariantsView";
 
 export default function Page() {
-  return <ComingSoon title="Variants" note="Planned module: Products. See docs/ROADMAP.md." />;
+  return (
+    <>
+      <PageHeader title="Variants" description="Pack sizes of your oils. Fill bulk oil into bottles and cans, and see what each pack costs." />
+      <VariantsView />
+    </>
+  );
 }

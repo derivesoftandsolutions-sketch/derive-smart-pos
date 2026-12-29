@@ -1,5 +1,12 @@
-import { ComingSoon } from "@/components/shared/ComingSoon";
+"use client";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { MaterialsView } from "@/modules/oilmill/components/MaterialsView";
 
 export default function Page() {
-  return <ComingSoon title="Packing Materials" note="Planned module: Products. See docs/ROADMAP.md." />;
+  return (
+    <>
+      <PageHeader title="Packing Materials" description="Bottles and cans in stock. Filling uses them up, and a warning shows when they run low." />
+      <MaterialsView />
+    </>
+  );
 }

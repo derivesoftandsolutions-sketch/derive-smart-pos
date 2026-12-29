@@ -1,4 +1,5 @@
 "use client";
+import { PackingAlertCard } from "@/modules/oilmill/components/PackingAlertCard";
 import Link from "next/link";
 import { AlertTriangle, HandCoins, Receipt, TrendingUp, Wallet } from "lucide-react";
 import { rupees } from "@/lib/utils";
@@ -47,6 +48,7 @@ export function Dashboard({ invoicesHref, productEditHref }: { invoicesHref: str
       <PageHeader title={`Welcome, ${user?.display_name ?? ""}`} description="Today's overview." />
       <LicenceBanner />
       <CaReminder />
+      <PackingAlertCard />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {tiles.map(({ label, value, icon: Icon, id }) => (
           <Card key={id}>

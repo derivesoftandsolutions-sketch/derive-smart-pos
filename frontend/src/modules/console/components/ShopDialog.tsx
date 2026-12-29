@@ -4,6 +4,7 @@ import { Copy, KeyRound, PauseCircle, PlayCircle, Send, Unplug } from "lucide-re
 import { toast } from "sonner";
 import { toPaise } from "@/lib/pricing";
 import { rupees } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +14,7 @@ import { LoadingButton } from "@/components/ui/LoadingButton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { fetchSuggestion, useCancelSub, usePlans, useRecordPayment, useSendNotice, useShop, useShopAction, useSubscribe } from "../api";
+import { fetchSuggestion, useCancelSub, useConsoleSettings, usePlans, useRecordPayment, useSendNotice, useShop, useShopAction, useSubscribe } from "../api";
 import { STATE_LABEL } from "./OverviewTab";
 
 const d = (iso: string | null) => (iso ? new Date(iso.length > 10 ? iso : iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "–");
@@ -38,12 +39,14 @@ function SubscribeForm({ id }: { id: string }) {
   const [months, setMonths] = useState("");
   const [amount, setAmount] = useState(""), [method, setMethod] = useState("upi"), [ref, setRef] = useState("");
   const chosen = plans.data?.find((p) => p.code === plan);
+  const allFeatures = useConsoleSettings().data?.features ?? [];
+  const [extra, setExtra] = useState<string[]>([]);   // features given on top of the plan, for this shop only
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const paise = amount.trim() === "" ? 0 : toPaise(amount);
     if (paise === null) return void toast.error("Money received: an amount like 4999.");
-    sub.mutate({ plan, when, ...(months ? { months: Number(months) } : {}), ...(paise ? { amount_paise: paise, method, reference: ref } : {}) },
-      { onSuccess: () => { toast.success("Subscription saved"); setAmount(""); setRef(""); setMonths(""); } });
+    sub.mutate({ plan, when, extra_features: extra.filter((k) => !chosen?.features.includes(k)), ...(months ? { months: Number(months) } : {}), ...(paise ? { amount_paise: paise, method, reference: ref } : {}) },
+      { onSuccess: () => { toast.success("Subscription saved"); setAmount(""); setRef(""); setMonths(""); setExtra([]); } });
   }
   return (
     <form onSubmit={submit} className="space-y-3 rounded-lg border p-3" data-testid="subscribe-form"><p className="text-sm font-medium">Give a plan (new or renewal)</p>
@@ -56,6 +59,10 @@ function SubscribeForm({ id }: { id: string }) {
         <div className="space-y-1.5"><Label>Months</Label><Input aria-label="Months" inputMode="numeric" placeholder={chosen ? String(chosen.months) : "plan default"} value={months} onChange={(e) => setMonths(e.target.value)} /></div>
       </div>
       <PaymentFields amount={amount} setAmount={setAmount} method={method} setMethod={setMethod} ref_={ref} setRef={setRef} />
+      <div className="space-y-1.5" data-testid="extra-features"><Label>Extra features for this shop only (on top of the plan)</Label>
+        <div className="grid gap-1.5 sm:grid-cols-2">{allFeatures.map((f) => { const inPlan = !!chosen?.features.includes(f.key); return (
+          <label key={f.key} className="flex items-center gap-2 text-sm"><Checkbox checked={inPlan || extra.includes(f.key)} disabled={inPlan} aria-label={`Extra ${f.label}`}
+            onCheckedChange={(v) => setExtra((x) => (v === true ? [...x, f.key] : x.filter((k) => k !== f.key)))} />{f.label}{inPlan && <span className="text-xs text-muted-foreground">(in the plan)</span>}</label>); })}</div></div>
       <LoadingButton type="submit" size="sm" isLoading={sub.isPending} disabled={!plan} data-testid="subscribe-save">Save subscription</LoadingButton>
     </form>
   );
@@ -115,7 +122,7 @@ export function ShopDialog({ id, onClose }: { id: string | null; onClose: () => 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2"><p className="text-sm font-medium">Subscriptions</p>
                 {s.subscriptions.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
-                {s.subscriptions.map((x) => (<div key={x.id} className="flex items-center gap-2 rounded-md border p-2 text-sm" data-testid="sub-row"><span className="flex-1">{x.plan}<span className="block text-xs text-muted-foreground">{d(x.starts_on)} to {d(x.ends_on)}</span></span>
+                {s.subscriptions.map((x) => (<div key={x.id} className="flex items-center gap-2 rounded-md border p-2 text-sm" data-testid="sub-row"><span className="flex-1">{x.plan}<span className="block text-xs text-muted-foreground">{d(x.starts_on)} to {d(x.ends_on)}{x.extra_features.length > 0 && ` · extra: ${x.extra_features.join(", ")}`}</span></span>
                   {x.cancelled ? <Badge variant="secondary">Cancelled</Badge> : <Button size="sm" variant="ghost" onClick={() => cancel.mutate(x.id)}>Cancel</Button>}</div>))}</div>
               <div className="space-y-2"><p className="text-sm font-medium">Payments</p>
                 {s.payments.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}

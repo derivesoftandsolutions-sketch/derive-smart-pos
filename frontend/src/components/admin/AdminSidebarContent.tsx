@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ThemeToggle } from "@/components/themes/ThemeToggle";
 import { useConsoleMode } from "@/modules/console/api";
+import { useOilSettings } from "@/modules/oilmill/api";
 import { Logo } from "@/components/shared/Logo";
 import { RequestsBadge } from "@/components/shared/RequestsBadge";
 import { UnreadBadge } from "@/components/shared/UnreadBadge";
@@ -24,7 +25,8 @@ export function AdminSidebarContent({ isCollapsed, onCollapseToggle, onNavigate 
   const router = useRouter();
   const { user, can, logout } = useAuth();
   const onConsole = useConsoleMode().data?.console === true;
-  const allowed = (l: NavLink) => (!l.console || onConsole) && (!l.permission || can(l.permission));
+  const oilAllowed = useOilSettings().data?.allowed !== false;   // the plan decides whether the oil mill menu exists
+  const allowed = (l: NavLink) => (!l.console || onConsole) && (l.feature !== "oilmill" || oilAllowed) && (!l.permission || can(l.permission));
   const entries: NavEntry[] = ADMIN_NAV.flatMap((e): NavEntry[] => {
     if (!isGroup(e)) return allowed(e) ? [e] : [];
     const children = e.children.filter(allowed);
@@ -83,7 +85,7 @@ export function AdminSidebarContent({ isCollapsed, onCollapseToggle, onNavigate 
                   {open && (
                     <div className="ml-4 mt-1 space-y-1 border-l pl-2 dark:border-white/10">
                       {children.map(({ name: n, href, icon: CI }) => (
-                        <Link key={href} href={href} onClick={onNavigate} className={linkClass(isActive(href), true)}><CI className="h-4 w-4 shrink-0" /><span className="truncate">{n}</span></Link>
+                        <Link key={href} href={href} onClick={onNavigate} className={linkClass(isActive(href), true)}><CI className="h-4 w-4 shrink-0" /><span className="flex-1 truncate">{n}</span>{href === "/admin/messages" && <UnreadBadge />}</Link>
                       ))}
                     </div>
                   )}

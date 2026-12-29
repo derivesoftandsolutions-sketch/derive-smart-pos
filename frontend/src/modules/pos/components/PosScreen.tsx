@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Gift, Monitor, ReceiptText, ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
+import { get } from "@/lib/api";
+import type { Product } from "@/types";
+import { Droplet, Gift, Monitor, ReceiptText, ShoppingBag } from "lucide-react";
 import { openDisplayWindow } from "@/modules/customer-display/channel";
 import { fadeIn } from "@/lib/motion";
 import { loadSavedView, usePos } from "@/store/pos.store";
@@ -12,8 +15,21 @@ import { BillPanel } from "./BillPanel";
 import { CartList } from "./CartList";
 import { ProductBrowser } from "./ProductBrowser";
 import { useGiftSettings } from "@/modules/giftcards/api";
+import { useOilSettings } from "@/modules/oilmill/api";
+import { LooseSaleDialog } from "@/modules/oilmill/components/LooseSaleDialog";
 import { SellGiftCardDialog } from "@/modules/giftcards/components/SellGiftCardDialog";
 import { ScalePanel } from "@/modules/scales/components/ScalePanel";
+
+/** Opens the till with an item already on the bill: /admin/pos?add=<product id>&qty=<milli-units>. The oil mill uses it to bill the expeller charge. */
+function AddFromLink() {
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search), id = q.get("add"), qty = Number(q.get("qty") ?? "1000");
+    if (!id) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    get<{ product: Product }>(`/catalog/products/${id}/`).then((r) => usePos.getState().add(r.product, Number.isInteger(qty) && qty > 0 ? qty : 1000)).catch(() => toast.error("Could not add that item to the bill."));
+  }, []);
+  return null;
+}
 
 /** The billing screen: products on the left, the bill on the right. Used by both the admin and the cashier layouts. */
 export function PosScreen() {
@@ -21,6 +37,8 @@ export function PosScreen() {
   const shop = useStore().data?.name;
   const gifts = useGiftSettings();
   const [selling, setSelling] = useState(false);
+  const oil = useOilSettings();
+  const [loose, setLoose] = useState(false);
   const [billInView, setBillInView] = useState(false);   // on a phone the bill is below the items: the bar below only shows while it is out of sight
   useEffect(() => { loadSavedView(); }, []);
   useEffect(() => {
@@ -32,11 +50,13 @@ export function PosScreen() {
   }, []);
   return (
     <motion.div {...fadeIn} className="space-y-4">
+      <AddFromLink />
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-md shadow-indigo-500/25"><ShoppingBag className="h-5 w-5" /></span>
         <div><h1 className="text-2xl font-semibold leading-tight tracking-tight">Point of Sale</h1><p className="text-sm text-muted-foreground">{shop ? `${shop} · ` : ""}{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</p></div>
-        {gifts.data?.enabled && <Button variant="outline" size="sm" className="ml-auto" onClick={() => setSelling(true)} data-testid="pos-sell-gift"><Gift className="mr-1.5 h-4 w-4" />Sell gift card</Button>}
-        <Button variant="outline" size="sm" className={gifts.data?.enabled ? "" : "ml-auto"} onClick={openDisplayWindow} data-testid="open-display"><Monitor className="mr-1.5 h-4 w-4" />Customer screen</Button>
+        {oil.data?.loose_sale && <Button variant="outline" size="sm" className="ml-auto" onClick={() => setLoose(true)} data-testid="pos-loose"><Droplet className="mr-1.5 h-4 w-4" />Loose oil</Button>}
+        {gifts.data?.enabled && <Button variant="outline" size="sm" className={oil.data?.loose_sale ? "" : "ml-auto"} onClick={() => setSelling(true)} data-testid="pos-sell-gift"><Gift className="mr-1.5 h-4 w-4" />Sell gift card</Button>}
+        <Button variant="outline" size="sm" className={gifts.data?.enabled || oil.data?.loose_sale ? "" : "ml-auto"} onClick={openDisplayWindow} data-testid="open-display"><Monitor className="mr-1.5 h-4 w-4" />Customer screen</Button>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_28rem]">
         <div className="min-w-0 space-y-4"><ScalePanel /><ProductBrowser /></div>
@@ -54,6 +74,7 @@ export function PosScreen() {
         </div>
       )}
     <SellGiftCardDialog open={selling} onClose={() => setSelling(false)} shop={shop ?? ""} />
+    <LooseSaleDialog open={loose} onClose={() => setLoose(false)} />
     </motion.div>
   );
 }

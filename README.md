@@ -53,3 +53,10 @@ cd backend && python manage.py test dsp_accounts dsp_audit dsp_catalog
 - `frontend/src/app` pages: `(auth)/auth`, `(admin)/admin/*`, `(cashier)/cashier/*`.
 - `frontend/src/lib/motion.ts` the only place animation is defined. `components/ui` is shadcn (new-york, neutral).
 - The browser talks to port 3000 only; `/api` is forwarded to Django on port 8000 (`next.config.mjs`).
+
+
+<!-- Backend -->
+cd /home/rs/Pictures/derive-pos/backend && source .venv/bin/activate && DSP_DEVELOPER_MODE=1 DSP_MODE=control DSP_DATA_DIR=$HOME/derive-control-data python manage.py runserver 8100
+
+<!-- Frontned -->
+source ~/.nvm/nvm.sh && nvm use 20 && cd /home/rs/Pictures/derive-pos/frontend && BACKEND_URL=http://127.0.0.1:8100 npm run dev:https

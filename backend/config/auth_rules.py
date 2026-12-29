@@ -88,6 +88,8 @@ ROUTES = [
     ("/api/giftcards", "*", "offers.manage"),
     # oil mill: the till may read the switches; batches and the rest are for manager and admin
     ("/api/oilmill/settings", "GET", "pos.use"),
+    ("/api/oilmill/board", "GET", "pos.use"),     # the till shows today's oil rates
+    ("/api/oilmill/loose/quote", "POST", "pos.use"),
     ("/api/oilmill", "*", "oilmill.manage"),
     ("/api/gst/ca/config", "*", "settings.manage"),            # the CA's address and the day are the owner's to set
     ("/api/gst", "*", "reports.view"),
